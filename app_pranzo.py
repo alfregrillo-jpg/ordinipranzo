@@ -352,4 +352,18 @@ elif st.session_state.role == 'user':
                 else:
                     extra_finale = extra_selezionato
                 
-            if st.button
+            if st.button("Invia Ordine Finale"):
+                pane_str = '1' if (not non_mangio and pane) else '0'
+                not_eating_str = '1' if non_mangio else '0'
+                
+                if non_mangio:
+                    riga_ordine = [oggi, st.session_state.username, '', '', '', '', '', '', '', '', pane_str, not_eating_str]
+                else:
+                    riga_ordine = [oggi, st.session_state.username, primo_finale, secondo_finale, '', contorno, fritti, piadine, extra_finale, '', pane_str, not_eating_str]
+                
+                with st.spinner("Salvataggio in corso... (attendere)"):
+                    orders_sheet.insert_row(riga_ordine, index=2, value_input_option="RAW")
+                    time.sleep(1.5) 
+                
+                st.success("Ordine inviato con successo al ristorante virtuale!")
+                st.rerun()
