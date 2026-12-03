@@ -31,7 +31,13 @@ users_sheet, menu_sheet, orders_sheet = get_sheets()
 # --- FUNZIONE AI ---
 def parse_menu_from_image(file_foto):
     genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
-    modelli_da_provare = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.7-flash']
+    modelli_da_provare = [
+        'gemini-3.6-flash',
+        'gemini-3.7-flash',
+        'gemini-3.8-flash',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite'
+    ]
     
     prompt = """
     Leggi il menu in questa foto. Trova la data a cui si riferisce e tutti i piatti.
@@ -41,7 +47,6 @@ def parse_menu_from_image(file_foto):
     Se una categoria non c'è, metti una lista vuota [].
     """
     
-    # Riduce il peso della foto per evitare rallentamenti e blocchi
     file_foto.seek(0)
     immagine = Image.open(file_foto)
     immagine.thumbnail((1200, 1200))
@@ -50,7 +55,6 @@ def parse_menu_from_image(file_foto):
     for nome_modello in modelli_da_provare:
         try:
             model = genai.GenerativeModel(nome_modello)
-            # retry=None impedisce a Google di fare 5 tentativi nascosti in un clic
             response = model.generate_content(
                 [prompt, immagine],
                 request_options={"retry": None}
@@ -59,18 +63,11 @@ def parse_menu_from_image(file_foto):
             return json.loads(testo)
         except Exception as e:
             errori.append(f"**{nome_modello}**: {str(e)}")
+            time.sleep(2)
             continue
             
     st.error("Tutti i modelli hanno dato errore:\n\n" + "\n\n".join(errori))
     return {}
-
-# --- INTERFACCIA APP ---
-st.set_page_config(page_title="Ordini Pranzo Ufficio", layout="centered")
-
-if 'logged_in' not in st.session_state:
-    st.session_state.logged_in = False
-    st.session_state.username = ""
-    st.session_state.role = ""
 
 # --- SCHERMATA DI LOGIN ---
 if not st.session_state.logged_in:
