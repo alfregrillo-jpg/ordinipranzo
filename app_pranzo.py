@@ -30,25 +30,32 @@ users_sheet, menu_sheet, orders_sheet = get_sheets()
 
 # --- FUNZIONE AI ---
 def parse_menu_from_image(file_foto):
-    try:
-        genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
-        model = genai.GenerativeModel('gemini-3.8-flash')
-        
-        prompt = """
-        Leggi il menu in questa foto. Trova la data a cui si riferisce e tutti i piatti.
-        Restituisci ESATTAMENTE e SOLO un file JSON (senza formattazione markdown) con questa struttura: 
-        {"Data": "GG/MM/AAAA", "Primi": ["Piatto 1"], "Secondi": ["Piatto 2"], "Contorni": ["Piatto 3"], "Fritti": [], "Piadina Panini Farciti": [], "Dolci/Frutta": []}
-        Se la data non è specificata chiaramente, scrivi "Data non specificata".
-        Se una categoria non c'è, metti una lista vuota [].
-        """
-        file_foto.seek(0) 
-        immagine = Image.open(file_foto)
-        response = model.generate_content([prompt, immagine])
-        testo = response.text.replace("```json", "").replace("```", "").strip()
-        return json.loads(testo)
-    except Exception as e:
-        st.error(f"Errore di lettura AI: {str(e)}")
-        return {}
+    genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
+    modelli_da_provare = ['gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.8-flash']
+    
+    prompt = """
+    Leggi il menu in questa foto. Trova la data a cui si riferisce e tutti i piatti.
+    Restituisci ESATTAMENTE e SOLO un file JSON (senza formattazione markdown) con questa struttura: 
+    {"Data": "GG/MM/AAAA", "Primi": ["Piatto 1"], "Secondi": ["Piatto 2"], "Contorni": ["Piatto 3"], "Fritti": [], "Piadina Panini Farciti": [], "Dolci/Frutta": []}
+    Se la data non è specificata chiaramente, scrivi "Data non specificata".
+    Se una categoria non c'è, metti una lista vuota [].
+    """
+    
+    ultimo_errore = ""
+    for nome_modello in modelli_da_provare:
+        try:
+            model = genai.GenerativeModel(nome_modello)
+            file_foto.seek(0)
+            immagine = Image.open(file_foto)
+            response = model.generate_content([prompt, immagine])
+            testo = response.text.replace("```json", "").replace("```", "").strip()
+            return json.loads(testo)
+        except Exception as e:
+            ultimo_errore = f"{nome_modello}: {str(e)}"
+            continue
+            
+    st.error(f"Tutti i modelli sono temporaneamente occupati. Ultimo errore: {ultimo_errore}")
+    return {}
 
 # --- INTERFACCIA APP ---
 st.set_page_config(page_title="Ordini Pranzo Ufficio", layout="centered")
