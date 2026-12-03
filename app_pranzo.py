@@ -32,12 +32,12 @@ users_sheet, menu_sheet, orders_sheet = get_sheets()
 # --- FUNZIONE AI ---
 def parse_menu_from_image(file_foto):
     genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
-    modelli_da_provare = [
+modelli_da_provare = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
         'gemini-3.6-flash',
         'gemini-3.7-flash',
-        'gemini-3.8-flash',
-        'gemini-2.5-flash',
-        'gemini-2.5-flash-lite'
+        'gemini-3.8-flash'
     ]
     
     prompt = """
