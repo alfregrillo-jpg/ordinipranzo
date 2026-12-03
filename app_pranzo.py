@@ -313,7 +313,13 @@ elif st.session_state.role == 'user':
                 pane = st.checkbox("🍞 Voglio anche il pane fresco", value=False)
                 st.markdown("---")
                 
-                primo = st.radio("Scegli il Primo:", menu_dict["Primi"])
+                primo_selezionato = st.radio("Scegli il Primo:", menu_dict["Primi"] + ["scrivi il tuo primo"])
+                if primo_selezionato == "scrivi il tuo primo":
+                    primo_finale = st.text_input("📝 Scrivi il tuo primo qui sotto:")
+                    if not primo_finale.strip():
+                        primo_finale = "Primo personalizzato (da chiedere)"
+                else:
+                    primo_finale = primo_selezionato
                 
                 secondo_selezionato = st.radio("Scegli il Secondo:", menu_dict["Secondi"] + ["componi il tuo piatto, scrivi tu"])
                 if secondo_selezionato == "componi il tuo piatto, scrivi tu":
@@ -342,7 +348,7 @@ elif st.session_state.role == 'user':
                 if non_mangio:
                     riga_ordine = [oggi, st.session_state.username, '', '', '', '', '', '', '', '', pane_str, not_eating_str]
                 else:
-                    riga_ordine = [oggi, st.session_state.username, primo, secondo_finale, '', contorno, fritti, piadine, extra_finale, '', pane_str, not_eating_str]
+                    riga_ordine = [oggi, st.session_state.username, primo_finale, secondo_finale, '', contorno, fritti, piadine, extra_finale, '', pane_str, not_eating_str]
                 
                 with st.spinner("Salvataggio in corso... (attendere)"):
                     orders_sheet.insert_row(riga_ordine, index=2, value_input_option="RAW")
