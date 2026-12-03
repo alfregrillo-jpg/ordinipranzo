@@ -8,6 +8,8 @@ import google.generativeai as genai
 import gspread
 from google.oauth2.service_account import Credentials
 
+st.set_page_config(page_title="Ordini Pranzo Ufficio", layout="centered")
+
 # --- CONNESSIONE GOOGLE SHEETS ---
 @st.cache_resource
 def get_sheets():
@@ -16,7 +18,7 @@ def get_sheets():
         scopes = ['https://www.googleapis.com/auth/spreadsheets']
         creds = Credentials.from_service_account_info(creds_dict, scopes=scopes)
         client_gs = gspread.authorize(creds)
-        f = client_gs.open_by_key("1y8rcz2mRrBhqC3QPuSniTZuTyKc1Oe74rKS3wNxM-ik") 
+        f = client_gs.open_by_key("1y8rcz2mRrBhqC3QPuSniTZuTyKc1Oe74rKS3wNxM-ik")
         return f.worksheet("users"), f.worksheet("menu"), f.worksheet("orders")
     except Exception as e:
         st.error(f"Errore credenziali Google: {e}")
@@ -25,7 +27,6 @@ def get_sheets():
 def get_col(row, idx):
     return str(row[idx]).strip() if idx < len(row) else ""
 
-# Caricamento dei fogli
 users_sheet, menu_sheet, orders_sheet = get_sheets()
 
 # --- FUNZIONE AI ---
@@ -69,6 +70,12 @@ def parse_menu_from_image(file_foto):
     st.error("Tutti i modelli hanno dato errore:\n\n" + "\n\n".join(errori))
     return {}
 
+# --- INIZIALIZZAZIONE SESSIONE ---
+if 'logged_in' not in st.session_state:
+    st.session_state.logged_in = False
+    st.session_state.username = ""
+    st.session_state.role = ""
+
 # --- SCHERMATA DI LOGIN ---
 if not st.session_state.logged_in:
     st.title("🍽️ Login Ordini Pranzo")
@@ -93,7 +100,7 @@ if not st.session_state.logged_in:
 
 # --- PANNELLO AMMINISTRATORE ---
 elif st.session_state.role == 'admin':
-    st.title(f"👑 Pannello Amministratore")
+    st.title("👑 Pannello Amministratore")
     if st.button("Esci"):
         st.session_state.logged_in = False
         st.rerun()
@@ -106,7 +113,7 @@ elif st.session_state.role == 'admin':
         foto_menu = st.file_uploader("Scatta o carica la foto del menu", type=['jpg', 'png', 'jpeg'])
         
         if foto_menu and st.button("Analizza e Genera Menu"):
-            with st.spinner("L'IA sta leggendo il menu, e salvando su Google Fogli..."):
+            with st.spinner("L'IA sta leggendo il menu e salvando su Google Fogli..."):
                 menu_estratto = parse_menu_from_image(foto_menu)
                 
                 if menu_estratto:
@@ -284,7 +291,7 @@ elif st.session_state.role == 'user':
             if p_extra and p_extra != "Nessuno": st.write(f"- **Dolce/Frutta:** {p_extra}")
             
             if get_col(ha_ordinato, 10) in ['1', 'TRUE', 'True']: 
-                st.write(f"- 🍞 **Pane fresco richiesto**")
+                st.write("- 🍞 **Pane fresco richiesto**")
         
     else:
         menu_data = menu_sheet.get_all_values()
@@ -345,18 +352,4 @@ elif st.session_state.role == 'user':
                 else:
                     extra_finale = extra_selezionato
                 
-            if st.button("Invia Ordine Finale"):
-                pane_str = '1' if (not non_mangio and pane) else '0'
-                not_eating_str = '1' if non_mangio else '0'
-                
-                if non_mangio:
-                    riga_ordine = [oggi, st.session_state.username, '', '', '', '', '', '', '', '', pane_str, not_eating_str]
-                else:
-                    riga_ordine = [oggi, st.session_state.username, primo_finale, secondo_finale, '', contorno, fritti, piadine, extra_finale, '', pane_str, not_eating_str]
-                
-                with st.spinner("Salvataggio in corso... (attendere)"):
-                    orders_sheet.insert_row(riga_ordine, index=2, value_input_option="RAW")
-                    time.sleep(1.5) 
-                
-                st.success("Ordine inviato con successo al ristorante virtuale!")
-                st.rerun()
+            if st.button
