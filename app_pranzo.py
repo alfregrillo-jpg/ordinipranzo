@@ -31,7 +31,7 @@ users_sheet, menu_sheet, orders_sheet = get_sheets()
 # --- FUNZIONE AI ---
 def parse_menu_from_image(file_foto):
     genai.configure(api_key=st.secrets["GEMINI_API_KEY"])
-    modelli_da_provare = ['gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.8-flash']
+    modelli_da_provare = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.7-flash']
     
     prompt = """
     Leggi il menu in questa foto. Trova la data a cui si riferisce e tutti i piatti.
@@ -41,20 +41,27 @@ def parse_menu_from_image(file_foto):
     Se una categoria non c'è, metti una lista vuota [].
     """
     
-    ultimo_errore = ""
+    # Riduce il peso della foto per evitare rallentamenti e blocchi
+    file_foto.seek(0)
+    immagine = Image.open(file_foto)
+    immagine.thumbnail((1200, 1200))
+    
+    errori = []
     for nome_modello in modelli_da_provare:
         try:
             model = genai.GenerativeModel(nome_modello)
-            file_foto.seek(0)
-            immagine = Image.open(file_foto)
-            response = model.generate_content([prompt, immagine])
+            # retry=None impedisce a Google di fare 5 tentativi nascosti in un clic
+            response = model.generate_content(
+                [prompt, immagine],
+                request_options={"retry": None}
+            )
             testo = response.text.replace("```json", "").replace("```", "").strip()
             return json.loads(testo)
         except Exception as e:
-            ultimo_errore = f"{nome_modello}: {str(e)}"
+            errori.append(f"**{nome_modello}**: {str(e)}")
             continue
             
-    st.error(f"Tutti i modelli sono temporaneamente occupati. Ultimo errore: {ultimo_errore}")
+    st.error("Tutti i modelli hanno dato errore:\n\n" + "\n\n".join(errori))
     return {}
 
 # --- INTERFACCIA APP ---
